@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "0 14 * * 1" # weekly Monday run so quiet weeks still surface breakage
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
