@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import pytest
 
 import agent.agent as agent_module
-from agent.agent import forget_memory, list_memories, recall_memories, save_memory
+from agent.agent import forget_memory, list_memories, recall_memories, review_repo_security, save_memory
 
 
 class FakeMemory:
@@ -169,3 +169,9 @@ def test_recall_memories_dedupes_across_channels(use_memory):
     out = recall_memories(SimpleNamespace(prompt="hello"))
     assert out.count("works in Python") == 1
     assert out.count("\n- ") == 2
+
+
+def test_review_repo_security_reports_missing_path(tmp_path):
+    result = review_repo_security(str(tmp_path / "missing"))
+    assert "not a directory" in result
+    assert "gitignore-gap" not in result

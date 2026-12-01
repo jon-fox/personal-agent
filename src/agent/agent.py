@@ -101,6 +101,8 @@ def review_repo_security(path: str = ".") -> str:
     severity and location; makes no changes."""
     try:
         return format_report(run_review(path))
+    except NotADirectoryError:
+        return f"Security review not run: {path!r} is not a directory."
     except Exception:
         logging.getLogger(__name__).exception("security review failed")
         return "Security review failed; see logs for the error."

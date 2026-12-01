@@ -1,7 +1,9 @@
 import subprocess
 from pathlib import Path
 
-from agent.security_review import format_report, run_review
+import pytest
+
+from agent.security_review import format_report, main, run_review
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -70,3 +72,14 @@ def test_scans_tracked_files_with_non_ascii_names(tmp_path):
 
     assert "not-a-git-repo" not in _checks(findings)
     assert any(f["check"] == "possible-secret" and f["location"] == "café config.py" for f in findings)
+
+
+def test_missing_path_is_an_error_not_a_clean_review(tmp_path, monkeypatch):
+    missing = tmp_path / "does-not-exist"
+    with pytest.raises(NotADirectoryError):
+        run_review(str(missing))
+
+    monkeypatch.setattr("sys.argv", ["personal-agent-security-review", str(missing)])
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert "not a directory" in str(exc.value.code)

@@ -36,6 +36,8 @@ def _tracked_files(repo: Path) -> list[Path] | None:
 
 def run_review(path: str = ".") -> list[dict]:
     repo = Path(path).resolve()
+    if not repo.is_dir():
+        raise NotADirectoryError(f"not a directory: {path}")
     findings: list[dict] = []
 
     files = _tracked_files(repo)
@@ -125,7 +127,10 @@ def main() -> None:
         "path", nargs="?", default=".", help="repository to review (default: current directory)"
     )
     args = parser.parse_args()
-    findings = run_review(args.path)
+    try:
+        findings = run_review(args.path)
+    except NotADirectoryError as exc:
+        raise SystemExit(f"error: {exc}") from None
     print(format_report(findings))
     if any(f["severity"] in ("critical", "high") for f in findings):
         raise SystemExit(1)
