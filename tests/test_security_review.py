@@ -1,3 +1,4 @@
+import subprocess
 from pathlib import Path
 
 from agent.security_review import format_report, run_review
@@ -56,3 +57,16 @@ def test_format_report_orders_by_severity_and_handles_empty():
         ]
     )
     assert report.splitlines()[0] == "[critical] b: d (f.py)"
+
+
+def test_scans_tracked_files_with_non_ascii_names(tmp_path):
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / ".gitignore").write_text(".env\n__pycache__/\n")
+    fake_aws_key = "AKIA" + "IOSFODNN7EXAMPLE"
+    (tmp_path / "café config.py").write_text(f'key = "{fake_aws_key}"')
+    subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
+
+    findings = run_review(str(tmp_path))
+
+    assert "not-a-git-repo" not in _checks(findings)
+    assert any(f["check"] == "possible-secret" and f["location"] == "café config.py" for f in findings)

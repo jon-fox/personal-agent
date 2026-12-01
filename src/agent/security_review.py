@@ -25,11 +25,13 @@ def _finding(severity: str, check: str, detail: str, location: str = "") -> dict
 def _tracked_files(repo: Path) -> list[Path] | None:
     try:
         out = subprocess.run(
-            ["git", "ls-files"], cwd=repo, capture_output=True, text=True, check=True, timeout=30
+            ["git", "ls-files", "-z"], cwd=repo, capture_output=True, text=True, check=True, timeout=30
         )
     except (OSError, subprocess.SubprocessError):
         return None
-    return [repo / line for line in out.stdout.splitlines() if line and (repo / line).is_file()]
+    # -z keeps paths verbatim; without it git quotes and escapes non-ASCII names,
+    # which then fail is_file() and are silently skipped by every check.
+    return [repo / name for name in out.stdout.split("\0") if name and (repo / name).is_file()]
 
 
 def run_review(path: str = ".") -> list[dict]:
