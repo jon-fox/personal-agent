@@ -28,6 +28,16 @@ Use observable evidence only: sender address and Reply-To mismatches, lookalike 
 
 For each assessed item report: urgency (high/medium/low), classification, confidence, sender/subject or other identifier, source link or ID, the specific observed indicators, and whether the original was preserved. Use cautious language such as "suspected phishing" or "possible unauthorized account activity". Mask sensitive identifiers; never echo passwords, codes, account numbers, identity documents, or token-bearing URLs. Group duplicates by incident, surfacing new evidence or increased urgency. Suggest one concrete next check through an independently known channel — the service's own app or site, or a phone number the user already has — never a contact taken from the assessed material.
 
+## Scheduled monitoring
+
+When this skill runs inside an automation (a scheduled task or event trigger) rather than an ad-hoc request:
+
+- Assess only items new since the last run (by event payload or timestamp watermark), capped per run; report any remainder as unprocessed. Never widen scope to a full sweep because a run was missed.
+- Group findings into incidents before alerting. The incident key is the strongest available identity: provider incident/alert ID, invitation or message thread, or the combination of sender identity, indicator set, and claimed subject. Repeats of a known incident produce no new alert unless there is new evidence or increased urgency — then alert once, saying what changed.
+- One run, one report: lead with new or escalated incidents, then unchanged known incidents as a one-line count, then items assessed benign as a count only.
+- Verify the notification channel. Only claim an alert was delivered through a channel when the platform confirms it; otherwise state that findings appear only in the run result and the user must review them.
+- A dry run (or preview) performs the full assessment and grouping and labels the output as a dry run; it must not send notifications or mutate anything — this skill mutates nothing in any mode.
+
 ## Use from other workflows
 
 Calling workflows (for example `gmail-cleanup`) own their platform-specific actions: preserving originals, vetoing deletions, choosing notification channels. This skill supplies the verdict, evidence, and report; it performs none of the resulting actions.

@@ -1,6 +1,6 @@
 # Security agent — design (Phase 0)
 
-Status: Phase 2 shipped — `security-triage` skill, plus `personal-agent-security-review` / the CLI agent's `review_repo_security` tool (read-only repo checks; this repo scans clean). Next: Phase 3.
+Status: Phase 3 shipped in-repo — `security-triage` now defines scheduled-monitoring behavior (watermark scoping, incident dedup keys, one-run-one-report, channel verification, dry runs). Activating a live automation that exercises it is a user-side step on each platform. Next: Phase 4 (exploratory) or live automation.
 
 ## Mission
 
