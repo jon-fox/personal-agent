@@ -54,15 +54,25 @@ def run_review(path: str = ".") -> list[dict]:
         if SENSITIVE_PATH.search(rel):
             findings.append(_finding("high", "sensitive-file", "sensitive file should not be committed", rel))
         if f.stat().st_size > MAX_SCAN_BYTES:
+            # Say so rather than skip silently: a clean report must not hide unscanned files.
+            findings.append(
+                _finding(
+                    "info", "unscanned-file", f"larger than {MAX_SCAN_BYTES} bytes; not secret-scanned", rel
+                )
+            )
             continue
         try:
             text = f.read_text()
         except (UnicodeDecodeError, OSError):
             continue
         for name, pattern in SECRET_PATTERNS.items():
-            if pattern.search(text):
+            match = pattern.search(text)
+            if match:
+                line = text.count("\n", 0, match.start()) + 1
                 findings.append(
-                    _finding("critical", "possible-secret", f"possible {name} in file contents", rel)
+                    _finding(
+                        "critical", "possible-secret", f"possible {name} in file contents", f"{rel}:{line}"
+                    )
                 )
 
     gitignore = repo / ".gitignore"

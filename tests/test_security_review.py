@@ -71,7 +71,7 @@ def test_scans_tracked_files_with_non_ascii_names(tmp_path):
     findings = run_review(str(tmp_path))
 
     assert "not-a-git-repo" not in _checks(findings)
-    assert any(f["check"] == "possible-secret" and f["location"] == "café config.py" for f in findings)
+    assert any(f["check"] == "possible-secret" and f["location"] == "café config.py:1" for f in findings)
 
 
 def test_missing_path_is_an_error_not_a_clean_review(tmp_path, monkeypatch):
@@ -83,3 +83,21 @@ def test_missing_path_is_an_error_not_a_clean_review(tmp_path, monkeypatch):
     with pytest.raises(SystemExit) as exc:
         main()
     assert "not a directory" in str(exc.value.code)
+
+
+def test_secret_location_includes_line_number(tmp_path):
+    fake_aws_key = "AKIA" + "IOSFODNN7EXAMPLE"
+    (tmp_path / "config.py").write_text(f'import os\n\nkey = "{fake_aws_key}"\n')
+
+    secrets = [f for f in run_review(str(tmp_path)) if f["check"] == "possible-secret"]
+
+    assert [f["location"] for f in secrets] == ["config.py:3"]
+
+
+def test_oversized_file_is_reported_not_silently_skipped(tmp_path, monkeypatch):
+    monkeypatch.setattr("agent.security_review.MAX_SCAN_BYTES", 10)
+    (tmp_path / "big.txt").write_text("x" * 11)
+
+    findings = run_review(str(tmp_path))
+
+    assert any(f["check"] == "unscanned-file" and f["location"] == "big.txt" for f in findings)
