@@ -101,3 +101,13 @@ def test_oversized_file_is_reported_not_silently_skipped(tmp_path, monkeypatch):
     findings = run_review(str(tmp_path))
 
     assert any(f["check"] == "unscanned-file" and f["location"] == "big.txt" for f in findings)
+
+
+def test_odd_workflow_entries_do_not_abort_review(tmp_path):
+    workflows = tmp_path / ".github" / "workflows"
+    (workflows / "archive.yml").mkdir(parents=True)
+    (workflows / "ci.yml").write_bytes(b"on: pull_request_target\n# caf\xe9\n")
+
+    checks = _checks(run_review(str(tmp_path)))
+
+    assert "dangerous-trigger" in checks

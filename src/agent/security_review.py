@@ -76,17 +76,22 @@ def run_review(path: str = ".") -> list[dict]:
                 )
 
     gitignore = repo / ".gitignore"
-    ignored = gitignore.read_text() if gitignore.is_file() else ""
+    ignored = gitignore.read_text(errors="replace") if gitignore.is_file() else ""
     for needed in (".env", "__pycache__"):
         if needed not in ignored:
             findings.append(_finding("medium", "gitignore-gap", f"{needed} is not covered by .gitignore"))
 
     workflows_dir = repo / ".github" / "workflows"
-    workflows = sorted(workflows_dir.glob("*.yml")) + sorted(workflows_dir.glob("*.yaml"))
+    workflows = [
+        wf
+        for wf in sorted(workflows_dir.glob("*.yml")) + sorted(workflows_dir.glob("*.yaml"))
+        if wf.is_file()
+    ]
     ci_has_secret_scan = False
     for wf in workflows:
         rel = wf.relative_to(repo).as_posix()
-        text = wf.read_text()
+        # One unreadable workflow must not abort the whole review.
+        text = wf.read_text(errors="replace")
         if "permissions:" not in text:
             findings.append(
                 _finding(
