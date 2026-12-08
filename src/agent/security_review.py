@@ -6,6 +6,8 @@ import subprocess
 from pathlib import Path
 
 SENSITIVE_PATH = re.compile(r"(^|/)(\.env[^/]*|[^/]*\.(pem|key|p12|pfx)|id_rsa[^/]*|[^/]*\.pyc|\.DS_Store)$")
+# Safe to commit: env templates with placeholder values, and public keys.
+SAFE_PATH = re.compile(r"(^|/)(\.env\.(example|sample|template|dist)|[^/]*\.pub)$")
 SECRET_PATTERNS = {
     "private key": re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     "AWS access key ID": re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
@@ -51,7 +53,7 @@ def run_review(path: str = ".") -> list[dict]:
 
     for f in files:
         rel = f.relative_to(repo).as_posix()
-        if SENSITIVE_PATH.search(rel):
+        if SENSITIVE_PATH.search(rel) and not SAFE_PATH.search(rel):
             findings.append(_finding("high", "sensitive-file", "sensitive file should not be committed", rel))
         if f.stat().st_size > MAX_SCAN_BYTES:
             # Say so rather than skip silently: a clean report must not hide unscanned files.

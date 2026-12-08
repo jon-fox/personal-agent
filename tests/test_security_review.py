@@ -111,3 +111,14 @@ def test_odd_workflow_entries_do_not_abort_review(tmp_path):
     checks = _checks(run_review(str(tmp_path)))
 
     assert "dangerous-trigger" in checks
+
+
+def test_env_templates_and_public_keys_are_not_sensitive(tmp_path):
+    (tmp_path / ".env.example").write_text("API_KEY=\n")
+    (tmp_path / "id_rsa.pub").write_text("ssh-ed25519 AAAA placeholder\n")
+    (tmp_path / ".env.local").write_text("API_KEY=1\n")
+    (tmp_path / "id_rsa").write_text("placeholder\n")
+
+    flagged = {f["location"] for f in run_review(str(tmp_path)) if f["check"] == "sensitive-file"}
+
+    assert flagged == {".env.local", "id_rsa"}
