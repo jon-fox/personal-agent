@@ -122,3 +122,14 @@ def test_env_templates_and_public_keys_are_not_sensitive(tmp_path):
     flagged = {f["location"] for f in run_review(str(tmp_path)) if f["check"] == "sensitive-file"}
 
     assert flagged == {".env.local", "id_rsa"}
+
+
+def test_gitignore_gap_ignores_comments_negations_and_partial_names(tmp_path):
+    (tmp_path / ".gitignore").write_text("# never commit .env\n!.env.example\n__pycache__.bak\n")
+    gaps = {f["detail"] for f in run_review(str(tmp_path)) if f["check"] == "gitignore-gap"}
+    assert gaps == {".env is not covered by .gitignore", "__pycache__ is not covered by .gitignore"}
+
+
+def test_gitignore_rules_with_globs_and_slashes_count_as_covered(tmp_path):
+    (tmp_path / ".gitignore").write_text("/.env*\n**/__pycache__/\n")
+    assert "gitignore-gap" not in _checks(run_review(str(tmp_path)))

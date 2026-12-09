@@ -1,6 +1,7 @@
 """Read-only repository security review: the hardening checks this repo applies to itself."""
 
 import argparse
+import fnmatch
 import re
 import subprocess
 from pathlib import Path
@@ -34,6 +35,19 @@ def _tracked_files(repo: Path) -> list[Path] | None:
     # -z keeps paths verbatim; without it git quotes and escapes non-ASCII names,
     # which then fail is_file() and are silently skipped by every check.
     return [repo / name for name in out.stdout.split("\0") if name and (repo / name).is_file()]
+
+
+def _gitignore_covers(gitignore_text: str, name: str) -> bool:
+    """True if a non-comment, non-negated .gitignore rule ignores `name` at any depth.
+    A plain substring test is wrong: `!.env.example` or `# .env` would count as covered."""
+    for raw in gitignore_text.splitlines():
+        rule = raw.strip()
+        if not rule or rule.startswith(("#", "!")):
+            continue
+        rule = rule.removeprefix("**/").strip("/")
+        if fnmatch.fnmatch(name, rule):
+            return True
+    return False
 
 
 def run_review(path: str = ".") -> list[dict]:
@@ -80,7 +94,7 @@ def run_review(path: str = ".") -> list[dict]:
     gitignore = repo / ".gitignore"
     ignored = gitignore.read_text(errors="replace") if gitignore.is_file() else ""
     for needed in (".env", "__pycache__"):
-        if needed not in ignored:
+        if not _gitignore_covers(ignored, needed):
             findings.append(_finding("medium", "gitignore-gap", f"{needed} is not covered by .gitignore"))
 
     workflows_dir = repo / ".github" / "workflows"
