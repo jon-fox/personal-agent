@@ -15,7 +15,8 @@ SECRET_PATTERNS = {
     "GitHub token": re.compile(r"\bgh[pousr]_[A-Za-z0-9]{36,}\b"),
     "Slack token": re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b"),
 }
-USES_REF = re.compile(r"^\s*-?\s*uses:\s*([\w.-]+/[\w./-]+)@([\w.-]+)", re.MULTILINE)
+# Optional quotes: `uses: "org/action@v1"` is valid YAML and must not slip past the pin check.
+USES_REF = re.compile(r"^\s*-?\s*uses:\s*[\"']?([\w.-]+/[\w./-]+)@([\w.-]+)", re.MULTILINE)
 SHA40 = re.compile(r"^[0-9a-f]{40}$")
 SKIP_DIRS = {".git", ".venv", "node_modules", "__pycache__"}
 MAX_SCAN_BYTES = 1_000_000

@@ -133,3 +133,22 @@ def test_gitignore_gap_ignores_comments_negations_and_partial_names(tmp_path):
 def test_gitignore_rules_with_globs_and_slashes_count_as_covered(tmp_path):
     (tmp_path / ".gitignore").write_text("/.env*\n**/__pycache__/\n")
     assert "gitignore-gap" not in _checks(run_review(str(tmp_path)))
+
+
+def test_quoted_action_refs_are_checked_for_pinning(tmp_path):
+    workflows = tmp_path / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    pinned = "a" * 40
+    (workflows / "ci.yml").write_text(
+        "permissions: {}\njobs:\n  b:\n    steps:\n"
+        '      - uses: "someorg/double@v1"\n'
+        "      - uses: 'someorg/single@v2'\n"
+        f'      - uses: "someorg/pinned@{pinned}"\n'
+    )
+
+    unpinned = {f["detail"] for f in run_review(str(tmp_path)) if f["check"] == "unpinned-action"}
+
+    assert unpinned == {
+        "someorg/double@v1 is not pinned to a commit SHA",
+        "someorg/single@v2 is not pinned to a commit SHA",
+    }
