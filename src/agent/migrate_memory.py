@@ -20,6 +20,9 @@ def main() -> None:
         help=f"destination user ID (default: current MEMORY_USER_ID, {MEMORY_USER_ID!r})",
     )
     args = parser.parse_args()
+    args.src, args.dst = args.src.strip(), args.dst.strip()
+    if not args.src or not args.dst:
+        raise SystemExit("Source and destination user IDs must not be blank.")
     if args.src == args.dst:
         raise SystemExit(f"Source and destination are the same user ID ({args.src!r}); nothing to copy.")
 

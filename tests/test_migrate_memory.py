@@ -60,3 +60,17 @@ def test_migrate_default_destination_equal_to_source_is_rejected(fake_client, mo
     monkeypatch.setattr("sys.argv", ["personal-agent-migrate-memory", migrate_module.MEMORY_USER_ID])
     with pytest.raises(SystemExit, match="same user ID"):
         main()
+
+
+@pytest.mark.parametrize("argv", [["", "new-id"], ["old-id", "  "]])
+def test_migrate_blank_user_id_is_rejected(fake_client, monkeypatch, argv):
+    monkeypatch.setattr("sys.argv", ["personal-agent-migrate-memory", *argv])
+    with pytest.raises(SystemExit, match="must not be blank"):
+        main()
+    assert fake_client.instance is None
+
+
+def test_migrate_strips_whitespace_from_user_ids(fake_client, monkeypatch):
+    monkeypatch.setattr("sys.argv", ["personal-agent-migrate-memory", " old-id ", "new-id "])
+    main()
+    assert fake_client.instance.clone_args == ("old-id", "new-id")
