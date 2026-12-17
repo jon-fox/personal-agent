@@ -17,6 +17,8 @@ Portable skill definitions live in `skills/<name>/SKILL.md`, with per-platform c
 
 In progress: a phased [security agent](docs/security-agent.md) (Phase 3 shipped — triage skill, repo security review, scheduled-monitoring rules).
 
+Idea stage: a small [security-focused LLM](security-llm/README.md), fine-tuned or trained from scratch.
+
 ## CLI agent
 
 A personal CLI coding agent built on [pydantic-ai](https://ai.pydantic.dev) with long-term memory via [Hy-Memory](https://github.com/Tencent-Hunyuan/Hy-Memory).
